@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>LedgerGlass</title>
+<meta name="claude:search" content="LedgerGlass is an offline-first shop manager with a liquid glass look. Sell items, track stock, give loans and take repayments, keep a customer list, print Bluetooth thermal receipts and export Excel reports. Includes a practice mode with fake data for training. Similar to a simple point of sale and microfinance ledger app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a7d6e">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg1:#dbe9ff;--bg2:#d4f5ec;--bg3:#fde8d3;--tx:#08182a;--mut:#3d5062;--gl:rgba(255,255,255,.55);--gl2:rgba(255,255,255,.8);--bd:rgba(255,255,255,.9);--ac:#066c5f;--on:#fff;--bad:#b3261e;--sh:0 8px 30px rgba(20,50,90,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#0a1424;--bg2:#08241f;--bg3:#241a12;--tx:#f3f8fd;--mut:#b4c3d2;--gl:rgba(255,255,255,.09);--gl2:rgba(255,255,255,.16);--bd:rgba(255,255,255,.22);--ac:#46e0c5;--on:#04221d;--bad:#ff8a80;--sh:0 8px 30px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg1:#0a1424;--bg2:#08241f;--bg3:#241a12;--tx:#f3f8fd;--mut:#b4c3d2;--gl:rgba(255,255,255,.09);--gl2:rgba(255,255,255,.16);--bd:rgba(255,255,255,.22);--ac:#46e0c5;--on:#04221d;--bad:#ff8a80;--sh:0 8px 30px rgba(0,0,0,.4)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg1)}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.5;z-index:0;animation:fl 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes fl{to{transform:translate(30px,-40px) scale(1.15)}}
+#app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:14px 14px 110px}
+.g{background:var(--gl);border:1px solid var(--bd);border-radius:22px;box-shadow:var(--sh),inset 0 1px 0 var(--gl2);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);padding:14px;margin-bottom:12px}
+h1{font-size:24px;margin:4px 0 2px}h2{font-size:18px;margin:0 0 8px}p{margin:4px 0;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.btn{font:inherit;font-weight:700;color:var(--tx);background:var(--gl2);border:1px solid var(--bd);border-radius:18px;min-height:52px;padding:10px 14px;cursor:pointer;position:relative;overflow:hidden;transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;box-shadow:var(--sh)}
+button:active{transform:scale(.94,.9)}
+button::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s}
+button:active::after{transform:translateX(120%);transition:0s}
+.pri{background:var(--ac);color:var(--on);border-color:transparent}
+.big{min-height:84px;font-size:18px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}.big span{font-size:28px}
+.sm{min-height:40px;padding:6px 12px;border-radius:14px}
+input,select{font:inherit;width:100%;min-height:50px;padding:10px 14px;border-radius:16px;border:1.5px solid var(--bd);background:var(--gl2);color:var(--tx);margin:4px 0}
+input::placeholder{color:var(--mut)}
+label{font-size:14px;font-weight:600;color:var(--mut)}
+.stat{font-size:22px;font-weight:800}.k{font-size:13px;color:var(--mut);font-weight:600}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}.item:last-child{border:0}
+.low{color:var(--bad);font-weight:800}.ok{color:var(--ac);font-weight:800}
+nav{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;max-width:620px;margin:0 auto;display:flex;gap:4px;padding:6px}
+nav button{flex:1;min-height:56px;padding:4px;font-size:12px;box-shadow:none;background:transparent;border-color:transparent}
+nav button b{display:block;font-size:22px}
+nav button.on{background:var(--ac);color:var(--on)}
+.banner{background:#f5b301;color:#201600;text-align:center;font-weight:800;border-radius:14px;padding:6px;margin-bottom:10px}
+.rc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre;overflow-x:auto;background:#fff;color:#000;border-radius:12px;padding:12px}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.ov>.g{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg1);margin:0}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:30;background:var(--tx);color:var(--bg1);padding:10px 18px;border-radius:20px;font-weight:700;max-width:90%;text-align:center}
+@media (prefers-reduced-motion:reduce){.blob{animation:none}button,button::after{transition:none}}
+</style></head><body>
+<div class="blob" style="width:260px;height:260px;background:#4ea8ff;top:-60px;left:-80px"></div>
+<div class="blob" style="width:240px;height:240px;background:#3ddbc0;bottom:80px;right:-80px;animation-delay:-5s"></div>
+<div id="app"></div><nav class="g" id="nav"></nav><div id="ov"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mem={},ls={get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
+let mode=ls.get('lg_mode')||'real',theme=ls.get('lg_theme')||'auto',tab='home',cart={},cust='',sq='',tq='',en=0,dl=null,pr=null,S;
+const seed=p=>p?{shop:'Practice Shop',cur:'UGX',paper:'58',setup:1,seq:100,
+prods:[{id:1,n:'Sugar 1kg',p:5000,q:30},{id:2,n:'Rice 2kg',p:12000,q:20},{id:3,n:'Bar soap',p:2500,q:4},{id:4,n:'Cooking oil',p:9000,q:12},{id:5,n:'Soda 500ml',p:2000,q:40}],
+custs:[{id:1,n:'Aisha',ph:'0700000001'},{id:2,n:'Moses',ph:'0700000002'}],sales:[],moves:[],pays:[],loans:[{id:1,t:Date.now()-864e5*3,c:'Moses',pr:100000,rate:10,tot:110000}]}
+:{shop:'My Shop',cur:'UGX',paper:'58',setup:0,seq:0,prods:[],custs:[],sales:[],moves:[],pays:[],loans:[]};
+const key=()=>'lg_'+mode;
+let idb=null,ready=false,warn=false,svt='';
+function idbOpen(){return new Promise(r=>{try{const q=indexedDB.open('ledgerglass',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{idb=q.result;r(idb)};q.onerror=()=>r(null)}catch(e){r(null)}})}
+function idbGet(k){return new Promise(r=>{if(!idb)return r(null);try{const q=idb.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function idbSet(k,v){try{if(idb)idb.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
+function parse(s){try{const o=JSON.parse(s);return o&&o.prods?o:null}catch(e){return null}}
+async function load(){ready=false;let lsOK=true;try{localStorage.setItem('lg_t','1')}catch(e){lsOK=false}await idbOpen();warn=!lsOK&&!idb;
+ const a=parse(ls.get(key())),b=parse(await idbGet(key())),c=parse(ls.get(key()+'_bak'));
+ S=[a,b,c].filter(Boolean).sort((x,y)=>(y._ts||0)-(x._ts||0))[0]||null;if(!S)S=seed(mode=='practice');ready=true;save()}
+function save(){if(!ready||!S)return;S._ts=Date.now();const j=JSON.stringify(S),old=ls.get(key());if(old&&parse(old))ls.set(key()+'_bak',old);ls.set(key(),j);idbSet(key(),j);svt='Saved automatically ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});const t=$('#sv');if(t)t.textContent=svt}
+const fmt=n=>S.cur+' '+Math.round(n).toLocaleString('en-US');
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nid=()=>++S.seq,val=id=>($('#'+id)||{}).value||'',num=id=>Math.max(0,parseFloat(val(id))||0);
+const bal=n=>S.loans.filter(l=>l.c==n).reduce((a,l)=>a+l.tot,0)-S.pays.filter(p=>p.c==n).reduce((a,p)=>a+p.a,0);
+function toast(m){const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+function ensure(n){n=n.trim();if(n&&!S.custs.find(c=>c.n.toLowerCase()==n.toLowerCase()))S.custs.push({id:nid(),n,ph:''});return (S.custs.find(c=>c.n.toLowerCase()==n.toLowerCase())||{}).n||''}
+const copts=sel=>'<option value="">— none —</option>'+S.custs.map(c=>`<option ${c.n==sel?'selected':''}>${esc(c.n)}</option>`).join('');
+const cartTotal=()=>Object.entries(cart).reduce((a,[id,q])=>a+q*S.prods.find(p=>p.id==id).p,0);
+const dayStats=()=>{const d=dk(Date.now()),s=S.sales.filter(x=>dk(x.t)==d).reduce((a,x)=>a+x.total,0),r=S.pays.filter(x=>dk(x.t)==d).reduce((a,x)=>a+x.a,0),g=S.loans.filter(x=>dk(x.t)==d).reduce((a,x)=>a+x.pr,0);return{s,r,g,cash:s+r-g}};
+
+const V={
+home(){
+ if(!S.setup)return`<div class="g"><h1>Welcome to LedgerGlass</h1><p>Three quick questions to get started.</p>
+ <label>Shop name</label><input id="su1" placeholder="e.g. Mama Joy Stores">
+ <label>Currency</label><input id="su2" value="${esc(S.cur)}">
+ <label>Printer paper</label><select id="su3"><option value="58">58mm (small)</option><option value="80">80mm (wide)</option></select>
+ <button class="pri" style="width:100%;margin-top:8px" data-a="setup">Start</button>
+ <p>Tip: open More → Settings → Practice Mode to train with fake data first.</p></div>`;
+ const t=dayStats(),low=S.prods.filter(p=>p.q<=5).length;
+ return`${en?`<div class="row"><input id="bn" value="${esc(S.shop)}" placeholder="Business name"><button class="pri sm" data-a="svname">Save</button></div>`:`<h1 data-a="editname" style="cursor:pointer">${esc(S.shop)} ✏️</h1>`}<p>${new Date().toDateString()}</p>
+ <div class="grid" style="margin:12px 0"><button class="big pri" data-a="tab" data-x="sell"><span>🛒</span>Sell</button><button class="big" data-a="tab" data-x="loans"><span>💵</span>Receive Payment</button><button class="big" data-a="tab" data-x="stock"><span>📦</span>Add Stock</button><button class="big" data-a="tab" data-x="loans"><span>🤝</span>Give Loan</button></div>
+ <div class="g"><h2>Today</h2><div class="grid"><div><div class="k">Sales</div><div class="stat">${fmt(t.s)}</div></div><div><div class="k">Cash in hand</div><div class="stat ${t.cash<0?'low':''}">${fmt(t.cash)}</div></div><div><div class="k">Loans given</div><div class="stat">${fmt(t.g)}</div></div><div><div class="k">Loans received</div><div class="stat">${fmt(t.r)}</div></div></div>
+ ${low?`<p class="low">⚠ ${low} item(s) low on stock</p>`:''}${Date.now()-(S.bk||0)>6048e5?'<p>💾 Please back up your data: More → Settings.</p>':''}</div>`},
+sell(){
+ const tot=cartTotal(),ids=Object.keys(cart);
+ return`<h1>Sell</h1><p>Tap an item to add it.</p><input type="search" placeholder="🔍 Search products in stock…" value="${esc(sq)}" oninput="sq=this.value;flt()">
+ ${S.prods.length?`<div class="grid">${S.prods.map(p=>`<button class="pt" data-n="${esc(p.n.toLowerCase())}" data-a="add" data-x="${p.id}" ${p.q<1?'disabled style="opacity:.5"':''}><div>${esc(p.n)}</div><div class="k">${fmt(p.p)} · ${p.q} left</div></button>`).join('')}</div>`:'<div class="g"><p>No items yet. Go to Stock and add your products.</p><button class="pri" data-a="tab" data-x="stock">Add items</button></div>'}
+ ${ids.length?`<div class="g" style="margin-top:12px"><h2>Cart</h2>${ids.map(id=>{const p=S.prods.find(x=>x.id==id);return`<div class="item"><span>${esc(p.n)}<br><span class="k">${fmt(p.p)}</span></span><span><button class="sm" data-a="dec" data-x="${id}">−</button> <b>${cart[id]}</b> <button class="sm" data-a="add" data-x="${id}">+</button></span></div>`}).join('')}
+ <div class="row"><b>Total</b><span class="stat">${fmt(tot)}</span></div>
+ <label>Customer (optional)</label><select id="cu">${copts(cust)}</select>
+ <label>Money received</label><input id="paid" type="number" inputmode="decimal" value="${tot}" oninput="$('#chg').textContent=fmt(Math.max(0,num('paid')-${tot}))">
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="sm pri" onclick="setPaid(${tot})">Exact</button>${[1000,5000,10000,20000,50000].map(v=>`<button class="sm" onclick="setPaid(${v})">${v/1000}k</button>`).join('')}</div><div class="row"><span>Change</span><b id="chg">${fmt(0)}</b></div>
+ <button class="pri" style="width:100%;margin-top:8px" data-a="sale">Complete Sale</button></div>`:''}`},
+stock(){return`<h1>Stock</h1>
+ <div class="g"><h2>Add new item</h2><input id="pn" placeholder="Item name"><div class="grid"><input id="pp" type="number" inputmode="decimal" placeholder="Price"><input id="pq" type="number" inputmode="numeric" placeholder="Quantity"></div><button class="pri" style="width:100%" data-a="addprod">Save Item</button></div>
+ <div class="g"><h2>Items (${S.prods.length})</h2><input type="search" placeholder="🔍 Search stock…" value="${esc(tq)}" oninput="tq=this.value;flt()">${S.prods.map(p=>`<div class="item st" data-n="${esc(p.n.toLowerCase())}"><span><b>${esc(p.n)}</b><br><span class="k">${fmt(p.p)}</span> · <span class="${p.q<=5?'low':'ok'}">${p.q} in stock${p.q<=5?' – LOW':''}</span></span><span><button class="sm" data-a="adj" data-x="${p.id},-1">−1</button> <button class="sm" data-a="adj" data-x="${p.id},1">+1</button> <button class="sm" data-a="adj" data-x="${p.id},10">+10</button></span></div>`).join('')||'<p>Nothing yet.</p>'}</div>`},
+loans(){const rows=S.custs.map(c=>({n:c.n,b:bal(c.n)})).filter(r=>r.b>0);
+ return`<h1>Loans</h1>
+ <div class="g"><h2>🤝 Give Loan</h2><label>Customer</label><select id="lc">${copts('')}</select><input id="ln" placeholder="…or type a new customer name"><label>Money given</label><input id="la" type="number" inputmode="decimal" placeholder="e.g. 100000" oninput="calc()"><label>Money charged (total to pay back)</label><input id="lt" type="number" inputmode="decimal" placeholder="e.g. 110000" oninput="calc()"><div class="g" style="margin:8px 0"><div class="row"><span>Fee (automatic)</span><b id="cf">UGX 0</b></div><div class="row"><span>Rate (automatic)</span><b id="cr">0%</b></div></div><button class="pri" style="width:100%" data-a="loan">Give Loan</button></div>
+ <div class="g"><h2>💵 Receive Payment</h2><label>Customer</label><select id="rc">${copts('')}</select><input id="ra" type="number" inputmode="decimal" placeholder="Amount received"><button class="pri" style="width:100%" data-a="repay">Receive Payment</button></div>
+ <div class="g"><h2>Who owes</h2>${rows.map(r=>`<div class="item"><b>${esc(r.n)}</b><span class="stat">${fmt(r.b)}</span></div>`).join('')||'<p>No outstanding loans.</p>'}</div>`},
+cust(){return`<h1>Customers</h1><div class="g"><input id="cn" placeholder="Name"><input id="cp" type="tel" placeholder="Phone number"><button class="pri" style="width:100%" data-a="addcust">Add Customer</button></div>
+ <div class="g">${S.custs.map(c=>{const b=bal(c.n);return`<div class="item"><span><b>${esc(c.n)}</b><br><span class="k">${esc(c.ph)||'no phone'}</span></span><span class="${b>0?'low':'ok'}">${b>0?'Owes '+fmt(b):'Clear'}</span></div>`}).join('')||'<p>No customers yet.</p>'}</div>`},
+rep(){const t=dayStats();return`<h1>Reports & Export</h1><div class="g"><h2>Today</h2><div class="item"><span>Sales</span><b>${fmt(t.s)}</b></div><div class="item"><span>Loans given</span><b>${fmt(t.g)}</b></div><div class="item"><span>Repayments in</span><b>${fmt(t.r)}</b></div><div class="item"><span>Cash in hand</span><b>${fmt(t.cash)}</b></div></div>
+ <div class="g"><h2>Today’s sales</h2>${S.sales.filter(x=>dk(x.t)==dk(Date.now())).slice().reverse().map(s=>`<div class="item"><span><b>#${s.id}</b> ${fmt(s.total)}<br><span class="k">${new Date(s.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}${s.by?' · '+esc(s.by):''}</span></span><span><button class="sm" data-a="reprint" data-x="${s.id}">Reprint</button> <button class="sm" data-a="voidSale" data-x="${s.id}">Void</button></span></div>`).join('')||'<p>No sales yet today.</p>'}</div>
+ <div class="g"><h2>Excel (.xlsx)</h2><p>Sales, loans, payments, stock and customers are filled in for you.</p><div class="grid"><button class="pri" data-a="exp" data-x="1">Daily</button><button class="pri" data-a="exp" data-x="7">Weekly</button><button class="pri" data-a="exp" data-x="30">Monthly</button><button data-a="exp" data-x="0">Everything</button></div></div>`},
+more(){return`<h1>More</h1><div class="grid"><button class="big" data-a="tab" data-x="cust"><span>👥</span>Customers</button><button class="big" data-a="tab" data-x="rep"><span>📊</span>Reports</button><button class="big" data-a="tab" data-x="set"><span>⚙️</span>Settings</button><button class="big" data-a="tab" data-x="guide"><span>📖</span>Quick Guide</button></div>`},
+set(){return`<h1>Settings</h1><div class="g"><label>Shop name</label><input id="sn" value="${esc(S.shop)}"><label>Cashier on duty</label><input id="sk" value="${esc(S.cashier||'')}" placeholder="Your name"><label>Receipt message at the top</label><input id="sh" value="${esc(S.hello||'')}" placeholder="Welcome! Thanks for choosing us."><label>Catch message at the bottom</label><input id="sb" value="${esc(S.bye||'')}" placeholder="Quality you can trust. Come again!"><label>Currency</label><input id="sc" value="${esc(S.cur)}"><label>Printer paper</label><select id="sp"><option value="58" ${S.paper=='58'?'selected':''}>58mm</option><option value="80" ${S.paper=='80'?'selected':''}>80mm</option></select><button class="pri" style="width:100%;margin-top:8px" data-a="saveset">Save</button></div>
+ <div class="g"><h2>Look</h2><div class="grid"><button data-a="theme" data-x="light">☀️ Light</button><button data-a="theme" data-x="dark">🌙 Dark</button></div></div>
+ <div class="g"><h2>Practice Mode</h2><p>${mode=='practice'?'ON – nothing here touches your real records.':'Train staff with fake data. Your real records stay safe.'}</p><button class="${mode=='practice'?'':'pri'}" style="width:100%" data-a="mode">${mode=='practice'?'Back to Real Shop':'Start Practice Mode'}</button>${mode=='practice'?'<button style="width:100%;margin-top:8px" data-a="resetp">Reset practice data</button>':''}</div>
+ <div class="g"><h2>Backup</h2><p>Everything is saved on this phone automatically. Keep a backup file too.</p><p id="sv" class="ok">${svt}</p><div class="grid"><button class="pri" data-a="backup">Back up</button><button data-a="pick">Restore</button></div><input id="rf" type="file" accept=".json,application/json" style="display:none" onchange="restore(this.files[0])"></div>
+ <div class="g"><h2>Printer</h2><p>Bluetooth thermal printer: pair when you print the first receipt.</p></div>`},
+guide(){return`<h1>Quick Guide</h1><div class="g"><h2>Cheat codes</h2><div class="item"><span>Sell fast</span><span>Home → Sell → tap items → Complete</span></div><div class="item"><span>Add stock</span><span>Stock → +1 / +10</span></div><div class="item"><span>Give a loan</span><span>Loans → pick name → amount</span></div><div class="item"><span>Get repaid</span><span>Loans → Receive Payment</span></div><div class="item"><span>Excel report</span><span>More → Reports → Daily</span></div><div class="item"><span>Train staff</span><span>Settings → Practice Mode</span></div></div>`}
+};
+function render(){const n=[['home','🏠','Home'],['sell','🛒','Sell'],['stock','📦','Stock'],['loans','💵','Loans'],['more','☰','More']];
+ const grp={cust:'more',rep:'more',set:'more',guide:'more'}[tab]||tab;
+ $('#nav').innerHTML=n.map(x=>`<button class="${grp==x[0]?'on':''}" data-a="tab" data-x="${x[0]}"><b>${x[1]}</b>${x[2]}</button>`).join('');
+ $('#app').innerHTML=(warn?'<div class="banner" style="background:#e53935;color:#fff">Storage is blocked on this device, so data is lost on refresh. Use Backup often.</div>':'')+(mode=='practice'?'<div class="banner">PRACTICE MODE – fake data</div>':'')+V[tab]();
+ const r=document.documentElement;if(theme=='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',theme);flt()}
+function flt(){document.querySelectorAll('.pt').forEach(e=>e.style.display=e.dataset.n.includes(sq.toLowerCase().trim())?'':'none');document.querySelectorAll('.st').forEach(e=>e.style.display=e.dataset.n.includes(tq.toLowerCase().trim())?'':'none')}
+function calc(){const g=num('la'),c=num('lt'),f=c-g;$('#cf').textContent=fmt(f);$('#cf').className=f<0?'low':'';$('#cr').textContent=(g?Math.round(f/g*1e4)/100:0)+'%'}
+const saleR=s=>({id:s.id,t:s.t,by:s.by,cu:s.cust||'',title:'RECEIPT',items:s.items.map(i=>[i.q+' x '+i.n,String(i.q*i.p)]),tots:[['TOTAL',String(s.total)],['PAID',String(s.paid)],['CHANGE',String(s.change)]]});
+function setPaid(n){$('#paid').value=n;$('#paid').dispatchEvent(new Event('input'))}
+async function backup(){try{await saveF(`LedgerGlass-backup-${mode}-${dk(Date.now())}.json`,new TextEncoder().encode(JSON.stringify(S)));S.bk=Date.now();save();toast('Backup saved ✓')}catch(e){if(e&&e.code!='declined')toast('Could not save the backup.')}}
+async function restore(f){if(!f)return;const o=parse(await f.text());if(!o)return toast('That is not a LedgerGlass backup');S=o;save();render();toast('Data restored ✓')}
+let vq=0;
+async function saveF(name,data){if(dl)return dl.save({filename:name,data});const u=URL.createObjectURL(new Blob([data])),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function wid(){return S.paper=='80'?48:32}
+function receipt(R){const W=wid(),ln='-'.repeat(W),row=(a,b)=>a.slice(0,Math.max(1,W-b.length-1)).padEnd(W-b.length)+b,ct=s=>' '.repeat(Math.max(0,(W-s.length)>>1))+s;
+ const wr=s=>{const o=[];let l='';String(s).split(' ').forEach(w=>{if((l+' '+w).trim().length>W){o.push(l);l=w}else l=(l+' '+w).trim()});if(l)o.push(l);return o.map(ct)};return[ct(S.shop),...wr(S.hello||'Welcome! Thanks for choosing us.'),ln,...(R.cu!==undefined?['Dear '+(R.cu||'Customer')+',']:[]),ct(R.title),ct(new Date(R.t).toLocaleString()),'#'+R.id,...(R.by?['Cashier: '+R.by]:[]),ln,...R.items.map(i=>row(i[0],i[1])),ln,...R.tots.map(i=>row(i[0],i[1])),ln,...wr(S.bye||'Quality you can trust. Come again!'),ct('Thank you!')].join('\n')}
+function showR(R){R.txt=receipt(R);window._R=R;$('#ov').innerHTML=`<div class="ov"><div class="g"><h2>Receipt</h2><div class="rc">${esc(R.txt)}</div><div class="grid" style="margin-top:10px"><button class="pri" data-a="print">🖨 Print</button><button data-a="share">Share</button></div><button style="width:100%;margin-top:8px" data-a="close">Done</button></div></div>`}
+async function print(){const txt=window._R.txt;try{if(!navigator.bluetooth)throw new Error('nobt');
+ if(!pr){const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['000018f0','0000ffe0','0000ff00','49535343-fe7d-4ae5-8fa9-9fafd205e455','e7810a71-73ae-499d-8c15-faa9aef0c3f2']});
+  const g=await d.gatt.connect();for(const s of await g.getPrimaryServices()){const c=(await s.getCharacteristics()).find(c=>c.properties.write||c.properties.writeWithoutResponse);if(c){pr=c;break}}
+  if(!pr)throw new Error('nochar');d.addEventListener('gattserverdisconnected',()=>{pr=null})}
+ const b=new TextEncoder().encode(txt.replace(/[^\x20-\x7E\n]/g,'?')+'\n\n\n\n'),all=new Uint8Array([27,64,...b,29,86,0]);
+ for(let i=0;i<all.length;i+=100){const ch=all.slice(i,i+100);pr.properties.writeWithoutResponse?await pr.writeValueWithoutResponse(ch):await pr.writeValue(ch);await new Promise(r=>setTimeout(r,25))}
+ toast('Printed ✓')}catch(e){pr=null;toast('Could not print. Use Chrome on Android with Bluetooth on, or tap Share.')}}
+async function exp(days){const from=days?(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()-(days-1)*864e5})():0,F=x=>x.t>=from,D=t=>new Date(t).toLocaleString(),wb=XLSX.utils.book_new();
+ const add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.length?r:[{Note:'No records'}]),n);
+ add('Sales',S.sales.filter(F).flatMap(s=>s.items.map(i=>({Date:D(s.t),Receipt:s.id,Customer:s.cust||'',Cashier:s.by||'',Item:i.n,Qty:i.q,Price:i.p,Amount:i.q*i.p}))));
+ add('Loans',S.loans.filter(F).map(l=>({Date:D(l.t),Customer:l.c,Principal:l.pr,'Interest %':l.rate,'Total owed':l.tot})));
+ add('Payments',S.pays.filter(F).map(p=>({Date:D(p.t),Customer:p.c,Amount:p.a})));
+ add('Stock',S.prods.map(p=>({Item:p.n,Price:p.p,'In stock':p.q,Status:p.q<=5?'LOW':'OK'})));
+ add('Stock moves',S.moves.filter(F).map(m=>({Date:D(m.t),Item:m.n,Change:m.d,Reason:m.r})));
+ add('Customers',S.custs.map(c=>({Name:c.n,Phone:c.ph,Balance:bal(c.n)})));
+ const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'}),name=`LedgerGlass-${days==1?'daily':days==7?'weekly':days==30?'monthly':'all'}-${dk(Date.now())}.xlsx`;
+ try{await saveF(name,new Uint8Array(buf));toast('Report ready ✓')}catch(e){if(e&&e.code!='declined')toast('Could not save the file.')}}
+const A={
+tab(x){tab=x;render();scrollTo(0,0)},
+setup(){S.shop=val('su1').trim()||'My Shop';S.cur=val('su2').trim()||'UGX';S.paper=val('su3');S.setup=1;save();render()},
+add(id){const p=S.prods.find(x=>x.id==id);if((cart[id]||0)>=p.q)return toast('No more in stock');cart[id]=(cart[id]||0)+1;if($('#cu'))cust=val('cu');render()},
+dec(id){if(--cart[id]<1)delete cart[id];render()},
+sale(){const ids=Object.keys(cart);if(!ids.length)return;const total=cartTotal(),paid=num('paid');if(paid<total)return toast('Money received is less than the total');
+ const c=val('cu'),items=ids.map(id=>{const p=S.prods.find(x=>x.id==id);p.q-=cart[id];S.moves.push({t:Date.now(),n:p.n,d:-cart[id],r:'Sale'});return{n:p.n,q:cart[id],p:p.p}}),
+ s={id:nid(),t:Date.now(),items,total,paid,change:paid-total,cust:c,by:S.cashier||''};S.sales.push(s);cart={};cust='';save();render();
+ showR({id:s.id,t:s.t,by:s.by,cu:s.cust||'',title:'RECEIPT',items:items.map(i=>[i.q+' x '+i.n,String(i.q*i.p)]),tots:[['TOTAL',String(total)],['PAID',String(paid)],['CHANGE',String(paid-total)]]})},
+addprod(){const n=val('pn').trim();if(!n)return toast('Type the item name');const q=num('pq');S.prods.push({id:nid(),n,p:num('pp'),q});if(q)S.moves.push({t:Date.now(),n,d:q,r:'New item'});save();render();toast('Item saved ✓')},
+adj(x){const[i,d]=x.split(',').map(Number),p=S.prods.find(a=>a.id==i);if(p.q+d<0)return;p.q+=d;S.moves.push({t:Date.now(),n:p.n,d,r:'Adjust'});save();render()},
+loan(){let n=val('ln').trim()||val('lc'),a=num('la'),tot=num('lt'),r=a?Math.round((tot-a)/a*1e4)/100:0;if(!n||!a)return toast('Pick a customer and amount');if(tot<a)return toast('Money charged must be at least the money given');n=ensure(n);const l={id:nid(),t:Date.now(),c:n,pr:a,rate:r,tot};S.loans.push(l);save();render();
+ showR({id:l.id,t:l.t,cu:n,title:'LOAN GIVEN',items:[['Customer',n],['Loan',String(a)],['Fee',String(tot-a)],['Rate %',String(r)]],tots:[['TOTAL TO PAY',String(tot)],['BALANCE',String(bal(n))]]})},
+repay(){const n=val('rc'),a=num('ra');if(!n||!a)return toast('Pick a customer and amount');const p={id:nid(),t:Date.now(),c:n,a};S.pays.push(p);save();render();
+ showR({id:p.id,t:p.t,cu:n,title:'PAYMENT RECEIVED',items:[['Customer',n]],tots:[['PAID',String(a)],['BALANCE LEFT',String(Math.max(0,bal(n)))]]})},
+addcust(){const n=val('cn').trim();if(!n)return toast('Type a name');ensure(n);S.custs.find(c=>c.n==n).ph=val('cp').trim();save();render()},
+exp(x){exp(+x)},
+saveset(){S.shop=val('sn')||S.shop;S.cur=val('sc')||S.cur;S.paper=val('sp');S.cashier=val('sk').trim();S.hello=val('sh').trim();S.bye=val('sb').trim();save();toast('Saved ✓');render()},
+theme(x){theme=x;ls.set('lg_theme',x);render()},
+async mode(){mode=mode=='practice'?'real':'practice';ls.set('lg_mode',mode);cart={};await load();tab='home';render()},
+resetp(){S=seed(1);save();cart={};render();toast('Practice data reset')},
+print,share(){const t=window._R.txt;if(navigator.share)navigator.share({text:t}).catch(()=>{});else toast('Sharing is not available here')},
+editname(){en=1;render();const i=$('#bn');if(i){i.focus();i.select()}},
+svname(){const v=val('bn').trim();if(v)S.shop=v;en=0;save();render();toast('Business name saved ✓')},
+reprint(x){const s=S.sales.find(a=>a.id==x);if(s)showR(saleR(s))},
+voidSale(x){if(vq!=x){vq=x;return toast('Tap Void again to cancel this sale')}vq=0;const s=S.sales.find(a=>a.id==x);if(!s)return;s.items.forEach(i=>{const p=S.prods.find(a=>a.n==i.n);if(p){p.q+=i.q;S.moves.push({t:Date.now(),n:p.n,d:i.q,r:'Void sale #'+s.id})}});S.sales=S.sales.filter(a=>a.id!=x);save();render();toast('Sale cancelled, stock put back')},
+backup,pick(){$('#rf').click()},
+close(){$('#ov').innerHTML=''}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset.x)});
+$('#app').innerHTML='<p style="padding:30px">Loading…</p>';load().then(render);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+addEventListener('pagehide',()=>save());try{if('serviceWorker' in navigator&&location.protocol=='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+(async()=>{try{dl=await claude.use('downloads')}catch(e){}})();
+</script></body></html>
